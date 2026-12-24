@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo_root="$(git rev-parse --show-toplevel)"
+cd "$repo_root"
+
+# Only check when v2 translation files or SHA256SUMS are staged.
+staged_v2="$(git diff --cached --name-only --diff-filter=ACM -- 'translations/v2/')"
+if [[ -z "$staged_v2" ]]; then
+  exit 0
+fi
+
+# 1. Verify gzip integrity of every staged .pb.gz pack.
+while IFS= read -r file; do
+  if [[ "$file" == *.pb.gz ]]; then
+    if ! gzip -t "$file"; then
+      echo "ERROR: corrupt gzip file: $file" >&2
+      exit 1
+    fi
+  fi
+done <<< "$staged_v2"
+
+# 2. Verify self-contained SHA256SUMS (works on any machine).
+sums_file="$repo_root/translations/v2/SHA256SUMS"
+if [[ ! -f "$sums_file" ]]; then
+  echo "ERROR: missing translations/v2/SHA256SUMS. Run sync_inventory_v2.ts." >&2
+  exit 1
+fi
+
+if ! (cd "$repo_root/translations/v2" && sha256sum -c SHA256SUMS --quiet); then
+  echo "ERROR: translations/v2/SHA256SUMS mismatch! Run sync_inventory_v2.ts and stage updated SHA256SUMS." >&2
+  exit 1
+fi
+
+# 3. Optional cross-repo check when factory-scripts is available locally.
+factory_dir="${FACTORY_SCRIPTS_DIR:-$repo_root/../HadithAppFactory/factory-scripts}"
+sync_script="$factory_dir/sunnahapp_deliverable/sync_inventory_v2.ts"
+if [[ -f "$sync_script" ]] && command -v bun >/dev/null 2>&1; then
+  bun "$sync_script" --check-only --inventory="$repo_root"
+fi

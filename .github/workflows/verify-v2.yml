@@ -1,0 +1,28 @@
+name: Verify v2 packs
+
+on:
+  push:
+    paths:
+      - "translations/v2/**"
+      - ".github/workflows/verify-v2.yml"
+  pull_request:
+    paths:
+      - "translations/v2/**"
+      - ".github/workflows/verify-v2.yml"
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify gzip integrity
+        run: |
+          for f in translations/v2/*.pb.gz; do
+            echo "Checking $f"
+            gzip -t "$f"
+          done
+
+      - name: Verify SHA256SUMS
+        working-directory: translations/v2
+        run: sha256sum -c SHA256SUMS
