@@ -33,7 +33,7 @@ if ! (cd "$repo_root/translations/v2" && sha256sum -c SHA256SUMS --quiet); then
 fi
 
 # 3. Optional cross-repo check when factory-scripts is available locally.
-factory_dir="${FACTORY_SCRIPTS_DIR:-$repo_root/../HadithAppFactory/factory-scripts}"
+factory_dir="${FACTORY_SCRIPTS_DIR:-$repo_root/../SunnahAppFactory/factory-scripts}"
 sync_script="$factory_dir/sunnahapp_deliverable/sync_inventory_v2.ts"
 if [[ -f "$sync_script" ]] && command -v bun >/dev/null 2>&1; then
   bun "$sync_script" --check-only --inventory="$repo_root"
